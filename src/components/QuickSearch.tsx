@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { setOne, writeParams } from "@/lib/url";
@@ -18,9 +19,15 @@ import { trackDebounced } from "@/lib/track";
 // ngành", bỏ dấu — same rule as the backend `?search=` param. Wording differs
 // per screen, so the placeholder / aria-label are optional props.
 //
-// Fully URL-controlled (no local state), same as FilterPanel's inputs: reading
-// the value back from useSearchParams() is what makes the mobile chip's ✕ and
-// Back/Forward stay in sync for free.
+// Why this box keeps a local `draft` (unlike FilterPanel's URL-only inputs):
+// replaceState updates useSearchParams() *in a transition*, i.e. one render
+// LATER than the keystroke. If `value` came straight from the URL, React would
+// put the old string back into the <input> right after onChange — and a
+// Vietnamese IME (Telex/VNI) that is mid-way rewriting "hoc" → "học" then sees
+// text it didn't expect and duplicates letters: "học viện" → "hoọc vieệện".
+// So the input shows `draft` (updated synchronously), and the URL is only the
+// source of truth when it changes from OUTSIDE this box (mobile chip ✕,
+// "Xoá lọc", Back/Forward).
 export default function QuickSearch({
   placeholder = "Tìm trường / ngành…",
   ariaLabel = "Tìm nhanh trường hoặc ngành",
@@ -29,9 +36,23 @@ export default function QuickSearch({
   ariaLabel?: string;
 }) {
   const sp = useSearchParams();
-  const value = sp.get("q") ?? "";
+  const urlValue = sp.get("q") ?? "";
+  const [draft, setDraft] = useState(urlValue);
+  const [seenUrl, setSeenUrl] = useState(urlValue);
+
+  // Adjust state during render (no useEffect) when the URL's `q` changes.
+  // Our own keystrokes reach useSearchParams() late, so a stale value can show
+  // up here while the real address bar already holds a newer one — ignore those.
+  // An outside change (chip ✕, Back/Forward) is already in window.location by
+  // the time it renders, so it matches and gets copied into the box.
+  if (urlValue !== seenUrl) {
+    setSeenUrl(urlValue);
+    const liveQ = new URLSearchParams(window.location.search).get("q") ?? "";
+    if (urlValue === liveQ && urlValue !== draft) setDraft(urlValue);
+  }
 
   function update(next: string) {
+    setDraft(next);
     writeParams(
       setOne(new URLSearchParams(sp.toString()), "q", next || null),
       "replace",
@@ -46,7 +67,7 @@ export default function QuickSearch({
   return (
     <input
       type="search"
-      value={value}
+      value={draft}
       onChange={(e) => update(e.target.value)}
       onKeyDown={(e) => {
         if (e.key === "Escape") update("");
