@@ -303,9 +303,10 @@ export function datasetLd(
 
 // ── Shared ────────────────────────────────────────────────────────────────────
 
-export function breadcrumbLd(
-  items: { name: string; path: string }[],
-): Record<string, unknown> {
+/** One step of a breadcrumb trail; `path` is site-relative ("/truong/hutech"). */
+export type BreadcrumbItem = { name: string; path: string };
+
+export function breadcrumbLd(items: BreadcrumbItem[]): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",

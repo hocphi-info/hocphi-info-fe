@@ -2,13 +2,8 @@ import type { Metadata } from "next";
 
 import { fetchSchoolDetail } from "@/lib/api";
 import { TRACK_LABELS } from "@/lib/format";
-import {
-  breadcrumbLd,
-  schoolLd,
-  schoolMetadata,
-  schoolPath,
-  schoolSummary,
-} from "@/lib/seo";
+import { schoolLd, schoolMetadata, schoolPath, schoolSummary } from "@/lib/seo";
+import Breadcrumb from "@/components/Breadcrumb";
 import JsonLd from "@/components/JsonLd";
 import RangeChart from "@/components/RangeChart";
 import SchoolTypeBadge from "@/components/SchoolTypeBadge";
@@ -39,12 +34,12 @@ export default async function SchoolDetailPage({
   return (
     <main className="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 py-6">
       <JsonLd data={schoolLd(detail.school)} />
-      <JsonLd
-        data={breadcrumbLd([
+      <Breadcrumb
+        items={[
           { name: "Trang chủ", path: "/" },
           { name: "Học phí theo trường", path: "/truong" },
           { name: detail.school.name, path: schoolPath(detail.school.slug) },
-        ])}
+        ]}
       />
       <div className="flex flex-wrap items-center gap-3">
         <SchoolLogo

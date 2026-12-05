@@ -3,7 +3,6 @@ import Link from "next/link";
 import { fetchProgramDetail } from "@/lib/api";
 import { campusLabel, formatMillions, TRACK_LABELS } from "@/lib/format";
 import {
-  breadcrumbLd,
   courseLd,
   datasetLd,
   programMetadata,
@@ -11,6 +10,7 @@ import {
   programSummary,
   schoolPath,
 } from "@/lib/seo";
+import Breadcrumb from "@/components/Breadcrumb";
 import JsonLd from "@/components/JsonLd";
 import TuitionTrendChart from "@/components/TuitionTrendChart";
 import SourceBlock from "@/components/SourceBlock";
@@ -53,8 +53,11 @@ export default async function ProgramDetailPage({
     <main className="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 py-6">
       <JsonLd data={courseLd(detail)} />
       <JsonLd data={datasetLd(detail)} />
-      <JsonLd
-        data={breadcrumbLd([
+      {/* Màn hẹp không cần "‹ Trường": hàng logo + tên trường ngay dưới đã là
+          link về trang trường. */}
+      <Breadcrumb
+        mobileBackLink={false}
+        items={[
           { name: "Trang chủ", path: "/" },
           { name: "Tra cứu học phí", path: "/nganh" },
           { name: detail.school.name, path: schoolPath(detail.school.slug) },
@@ -62,7 +65,7 @@ export default async function ProgramDetailPage({
             name: detail.major.name,
             path: programPath(detail.school.slug, detail.major.slug),
           },
-        ])}
+        ]}
       />
       <div className="flex items-center gap-2">
         <SchoolLogo
