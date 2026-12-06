@@ -106,3 +106,41 @@ test("liên kết javascript: không được render thành <a>", () => {
   const r = render("[bấm](javascript:alert(1))");
   assert.ok(!r.html.includes('href="javascript:'));
 });
+
+test("khối nhúng hợp lệ → placeholder data-embed", () => {
+  const r = render("Trước\n\n```embed lech-pha-nganh-hot\n```\n\nSau");
+  assert.equal(errors(r).length, 0);
+  assert.match(r.html, /<div data-embed="lech-pha-nganh-hot"><\/div>/);
+  assert.ok(!r.html.includes("<pre"));
+});
+
+test("khối nhúng sai id hoặc thiếu id → lỗi", () => {
+  assert.ok(
+    errors(render("```embed khong-co\n```")).some((m) =>
+      m.includes("khong-co"),
+    ),
+  );
+  assert.ok(errors(render("```embed\n```")).length >= 1);
+});
+
+test("khối code thường không bị coi là nhúng", () => {
+  const r = render("```js\nconst a = 1;\n```");
+  assert.equal(errors(r).length, 0);
+  assert.match(r.html, /<pre><code class="language-js">/);
+});
+
+test("mọi id trong post-embeds.json đều có component trong EMBEDS", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const ids = JSON.parse(
+    await readFile(
+      new URL("../../src/lib/post-embeds.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const registry = await readFile(
+    new URL("../../src/components/bai-viet/embeds/index.ts", import.meta.url),
+    "utf8",
+  );
+  for (const id of ids)
+    assert.ok(registry.includes(`"${id}":`), `thiếu component cho "${id}"`);
+});

@@ -1,5 +1,6 @@
 import MarkdownIt from "markdown-it";
 
+import EMBED_IDS from "../../../src/lib/post-embeds.json" with { type: "json" };
 import { LIMITS } from "./constants.mjs";
 import { slugify } from "./slug.mjs";
 
@@ -25,7 +26,10 @@ function inlineText(inlineToken) {
  *  - ảnh: bắt buộc alt, đường dẫn tương đối được viết lại, gắn width/height/lazy;
  *  - bảng: bọc div cuộn ngang có role/tabindex, `<th scope="col">`;
  *  - h2: gắn id không dấu (mục lục); h1 bị cấm; nhảy cấp (h2 → h4) là cảnh báo;
- *  - liên kết ngoài: rel="noopener noreferrer".
+ *  - liên kết ngoài: rel="noopener noreferrer";
+ *  - khối nhúng: ```embed <id>``` (khối code rào) → `<div data-embed="id"></div>`;
+ *    trang bài viết thay chỗ đó bằng component React tương ứng (biểu đồ tương tác).
+ *    id phải nằm trong src/lib/post-embeds.json, sai id là lỗi.
  *
  * `resolveImage(src)` do bên gọi cấp (xem images.mjs) nên test không cần đĩa.
  * Trả `{ html, headings, wordCount, readingMinutes, images, issues }`.
@@ -45,6 +49,19 @@ export function renderMarkdown(source, { resolveImage }) {
   const escapeToken = (tokens, idx) => md.utils.escapeHtml(tokens[idx].content);
   md.renderer.rules.html_block = escapeToken;
   md.renderer.rules.html_inline = escapeToken;
+
+  const embedId = (token) => {
+    const m = /^embed(?:\s+(\S+))?\s*$/.exec(token.info.trim());
+    return m ? (m[1] ?? "") : null;
+  };
+  const defaultFence = md.renderer.rules.fence;
+  md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+    const id = embedId(tokens[idx]);
+    if (id !== null && EMBED_IDS.includes(id)) {
+      return `<div data-embed="${id}"></div>\n`;
+    }
+    return defaultFence(tokens, idx, options, env, self);
+  };
 
   md.renderer.rules.table_open = (tokens, idx, options, _env, self) =>
     '<div class="table-scroll" role="region" tabindex="0" aria-label="Bảng dữ liệu">' +
@@ -83,6 +100,21 @@ export function renderMarkdown(source, { resolveImage }) {
       }
 
       if (token.type === "th_open") token.attrSet("scope", "col");
+
+      if (token.type === "fence") {
+        const id = embedId(token);
+        if (id !== null && !EMBED_IDS.includes(id)) {
+          issues.push({
+            level: "error",
+            message: `Khối nhúng "${id || "(thiếu id)"}" không tồn tại. Có: ${EMBED_IDS.join(", ")}.`,
+          });
+        } else if (id !== null && token.content.trim()) {
+          issues.push({
+            level: "warn",
+            message: `Nội dung bên trong khối nhúng "${id}" bị bỏ qua.`,
+          });
+        }
+      }
 
       if (token.type === "inline") {
         wordCount += token.content.split(/\s+/).filter(Boolean).length;
