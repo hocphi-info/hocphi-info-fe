@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import Callout from "@/components/Callout";
 import JsonLd from "@/components/JsonLd";
 import PillarPill from "@/components/PillarPill";
+import PostBody from "@/components/PostBody";
 import PostCard from "@/components/PostCard";
 import ShareButtons from "@/components/ShareButtons";
 import {
@@ -216,13 +217,8 @@ export default async function PostPage({
             </div>
           ) : null}
 
-          {/* Thân bài: HTML do scripts/blog/lib/render.mjs sinh từ Markdown của chính chủ
-              dự án lúc build. HTML thô trong Markdown bị chặn (báo lỗi) và mọi token html
-              vẫn được thoát ký tự, nên đây không phải đầu vào người dùng. */}
-          <div
-            className="post-body mt-6"
-            dangerouslySetInnerHTML={{ __html: post.html }}
-          />
+          {/* Thân bài (HTML build sẵn từ Markdown + khối nhúng biểu đồ), xem PostBody. */}
+          <PostBody html={post.html} />
 
           {/* Liên kết sang sản phẩm chính (R14) */}
           <section
